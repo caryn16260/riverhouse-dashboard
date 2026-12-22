@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multnomah Channel • Riverhouse Dashboard</title>
+
+  <!-- Inter Font for Crisp Across-the-Room Legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            storm: {
+              950: '#080e14',
+              900: '#0d1620',
+              850: '#121e2b',
+              800: '#182738',
+              700: '#24374d',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Smooth theme transitions & custom scrollbars for always-on displays */
+    html {
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes spin-slow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-fast {
+      animation: spin-slow 0.8s linear infinite;
+    }
+    @keyframes pulse-soft {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.65; transform: scale(1.18); }
+    }
+    .pulse-marker {
+      animation: pulse-soft 2.4s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen bg-slate-100 text-slate-900 dark:bg-storm-950 dark:text-slate-100 transition-colors duration-300 selection:bg-teal-500/30">
+
+  <!-- Main Dashboard Container -->
+  <div class="max-w-[1680px] mx-auto px-3 sm:px-5 lg:px-6 py-3 sm:py-4 flex flex-col min-h-screen gap-4">
+
+    <!-- ===================================================================== -->
+    <!-- TOP HEADER BAR                                                        -->
+    <!-- ===================================================================== -->
+    <header class="bg-white/90 dark:bg-storm-900/90 backdrop-blur-md border border-slate-200 dark:border-storm-700/70 rounded-2xl px-4 sm:px-6 py-3.5 shadow-sm dark:shadow-xl flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      
+      <!-- Brand / Location Title -->
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-cyan-700 flex items-center justify-center shadow-md shadow-teal-900/30 shrink-0">
+          <!-- River Wave Icon -->
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 7c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 leading-tight">
+            Multnomah Channel <span class="text-teal-600 dark:text-teal-400 font-semibold">•</span> Riverhouse Dashboard
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2 mt-0.5">
+            <span>Portland / Sauvie Island, OR</span>
+            <span class="opacity-40">|</span>
+            <span id="last-updated-label" class="tabular-nums">Initializing live feeds...</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Live Pacific Clock & Controls -->
+      <div class="flex flex-wrap items-center justify-between lg:justify-end gap-3 sm:gap-4">
+        
+        <!-- Live Pacific Time & Date -->
+        <div class="flex items-baseline gap-3 bg-slate-100 dark:bg-storm-850 border border-slate-200 dark:border-storm-700/70 rounded-xl px-3.5 py-2">
+          <span id="pt-clock" class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums">--:--:--</span>
+          <div class="flex flex-col leading-tight">
+            <span id="pt-date" class="text-xs font-medium text-slate-600 dark:text-slate-300">---</span>
+            <span id="pt-tz" class="text-[10px] uppercase tracking-wider font-semibold text-teal-600 dark:text-teal-400">Pacific Time</span>
+          </div>
+        </div>
+
+        <!-- Auto-Refresh Countdown & Action Buttons -->
+        <div class="flex items-center gap-2">
+          <!-- Countdown Pill -->
+          <div class="hidden sm:flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-storm-850 border border-slate-200 dark:border-storm-700/70 rounded-xl px-3 py-2.5 tabular-nums" title="Auto-refreshes every 15 minutes">
+            <span class="w-2 h-2 rounded-full bg-teal-500"></span>
+            <span>Refresh in <strong id="refresh-countdown" class="text-slate-900 dark:text-white">15:00</strong></span>
+          </div>
+
+          <!-- Manual Refresh Button -->
+          <button id="btn-refresh" type="button" aria-label="Refresh all data now" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-500 active:scale-95 text-white shadow-sm transition cursor-pointer">
+            <svg id="icon-refresh" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            <span class="hidden md:inline">Refresh Now</span>
+          </button>
+
+          <!-- Theme Toggle Button -->
+          <button id="btn-theme" type="button" aria-label="Toggle dark and light mode" title="Toggle Dark / Light Mode" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-storm-850 dark:hover:bg-storm-800 border border-slate-200 dark:border-storm-700/70 text-slate-700 dark:text-amber-300 transition cursor-pointer">
+            <!-- Sun Icon (shown in dark mode) -->
+            <svg id="icon-sun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="4"/>
+              <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
+            </svg>
+            <!-- Moon Icon (shown in light mode) -->
+            <svg id="icon-moon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+            </svg>
+          </button>
+
+          <!-- Fullscreen Toggle Button -->
+          <button id="btn-fullscreen" type="button" aria-label="Toggle fullscreen display" title="Toggle Fullscreen" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-storm-850 dark:hover:bg-storm-800 border border-slate-200 dark:border-storm-700/70 text-slate-700 dark:text-slate-200 transition cursor-pointer">
+            <svg id="icon-fs-enter" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5"/>
+            </svg>
+            <svg id="icon-fs-exit" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4m0 5H4m5 0L3 3m12 6V4m0 5h5m-5 0l6-6M9 15v5m0-5H4m5 0l-6 6m12-6v5m0-5h5m-5 0l6 6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Non-blocking Toast Banner (used instead of alert() for status messages) -->
+    <div id="toast-banner" class="hidden fixed bottom-5 right-5 z-50 bg-storm-800 text-white border border-teal-500/40 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-teal-400"></span>
+      <span id="toast-text"></span>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN DASHBOARD GRID (2x2 on Widescreen, Stacked on Mobile)            -->
+    <!-- ===================================================================== -->
+    <main class="grid grid-cols-1 xl:grid-cols-12 gap-4 flex-1">
+
+      <!-- =================================================================== -->
+      <!-- PANEL 1: CURRENT WEATHER & WIND (OPEN-METEO)                        -->
+      <!-- =================================================================== -->
+      <section class="xl:col-span-5 bg-white dark:bg-storm-900 border border-slate-200 dark:border-storm-700/70 rounded-2xl p-5 shadow-sm dark:shadow-xl flex flex-col justify-between gap-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">Current Weather &amp; Wind</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Multnomah Channel • Open-Meteo</p>
+          </div>
+          <span id="weather-status-badge" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-storm-850 text-slate-500 dark:text-slate-400">Loading...</span>
+        </div>
+
+        <!-- Weather Error State -->
+        <div id="weather-error" class="hidden rounded-xl bg-amber-500/10 border border-amber-500/30 p-4 text-sm text-amber-700 dark:text-amber-300">
+          Unable to load weather data right now. Will retry automatically.
+        </div>
+
+        <!-- Weather Main Content -->
+        <div id="weather-content" class="flex flex-col gap-4">
+          <!-- Hero Row: Big Temp + Condition + Wind Compass -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+            <!-- Temperature & Condition -->
+            <div class="sm:col-span-7 flex items-center gap-4">
+              <div id="weather-icon-box" class="w-20 h-20 rounded-2xl bg-slate-100 dark:bg-storm-850 border border-slate-200 dark:border-storm-700/60 flex items-center justify-center shrink-0">
+                <!-- Dynamic Weather SVG -->
+              </div>
+              <div>
+                <div class="flex items-start leading-none">
+                  <span id="weather-temp" class="text-5xl sm:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white tabular-nums">--</span>
+                  <span class="text-2xl font-semibold text-teal-600 dark:text-teal-400 mt-1">°F</span>
+                </div>
+                <p id="weather-condition" class="text-base font-semibold text-slate-700 dark:text-slate-200 mt-1">--</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Feels like <strong id="weather-feels" class="text-slate-700 dark:text-slate-200 tabular-nums">--°F</strong>
+                </p>
+              </div>
+            </div>
+
+            <!-- Animated SVG Wind Compass -->
+            <div class="sm:col-span-5 bg-slate-50 dark:bg-storm-850/90 border border-slate-200 dark:border-storm-700/60 rounded-2xl p-3 flex items-center gap-3">
+              <div class="relative w-16 h-16 shrink-0">
+                <svg viewBox="0 0 100 100" class="w-full h-full">
+                  <circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" class="text-slate-300 dark:text-storm-700" stroke-width="2" stroke-dasharray="3 3" />
+                  <text x="50" y="14" text-anchor="middle" class="fill-slate-400 dark:fill-slate-500 text-[10px] font-bold">N</text>
+                  <text x="89" y="53" text-anchor="middle" class="fill-slate-400 dark:fill-slate-500 text-[10px] font-bold">E</text>
+                  <text x="50" y="94" text-anchor="middle" class="fill-slate-400 dark:fill-slate-500 text-[10px] font-bold">S</text>
+                  <text x="11" y="53" text-anchor="middle" class="fill-slate-400 dark:fill-slate-500 text-[10px] font-bold">W</text>
+                  <!-- Rotating Wind Direction Arrow -->
+                  <g id="wind-compass-arrow" style="transform-origin: 50px 50px; transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);">
+                    <line x1="50" y1="74" x2="50" y2="26" stroke="#14b8a6" stroke-width="3.5" stroke-linecap="round" />
+                    <polygon points="50,18 42,33 58,33" fill="#14b8a6" />
+                    <circle cx="50" cy="50" r="4" fill="#f59e0b" />
+                  </g>
+                </svg>
+              </div>
+              <div class="leading-tight min-w-0">
+                <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400">Wind</div>
+                <div class="text-lg font-bold text-slate-900 dark:text-white tabular-nums truncate">
+                  <span id="wind-dir">--</span> <span id="wind-speed">--</span> <span class="text-xs font-medium text-slate-500 dark:text-slate-400">mph</span>
+                </div>
+                <div class="text-xs text-amber-600 dark:text-amber-400 font-medium mt-0.5 tabular-nums">
+                  Gusts <span id="wind-gusts">--</span> mph
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Secondary Atmospheric Metrics Strip -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="bg-slate-50 dark:bg-storm-850/75 border border-slate-200 dark:border-storm-700/50 rounded-xl px-3 py-2.5">
+              <div class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-medium">Barometer</div>
+              <div class="text-base font-bold text-slate-900 dark:text-white tabular-nums mt-0.5"><span id="weather-pressure">--</span> <span class="text-xs font-normal text-slate-500">inHg</span></div>
+            </div>
+            <div class="bg-slate-50 dark:bg-storm-850/75 border border-slate-200 dark:border-storm-700/50 rounded-xl px-3 py-2.5">
+              <div class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-medium">Humidity</div>
+              <div class="text-base font-bold text-slate-900 dark:text-white tabular-nums mt-0.5"><span id="weather-humidity">--</span><span class="text-xs font-normal text-slate-500">%</span></div>
+            </div>
+            <div class="bg-slate-50 dark:bg-storm-850/75 border border-slate-200 dark:border-storm-700/50 rounded-xl px-3 py-2.5">
+              <div class="text-[11px] uppercase tracking-wider text-amber-600 dark:text-amber-400 font-medium">Sunrise</div>
+              <div id="weather-sunrise" class="text-base font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">--:--</div>
+            </div>
+            <div class="bg-slate-50 dark:bg-storm-850/75 border border-slate-200 dark:border-storm-700/50 rounded-xl px-3 py-2.5">
+              <div class="text-[11px] uppercase tracking-wider text-orange-600 dark:text-amber-500 font-medium">Sunset</div>
+              <div id="weather-sunset" class="text-base font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">--:--</div>
+            </div>
+          </div>
+
+          <!-- Compact 5-Day Forecast Strip -->
+          <div>
+            <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400 mb-2">5-Day Forecast</div>
+            <div id="forecast-strip" class="grid grid-cols-5 gap-2">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- PANEL 2: MULTNOMAH CHANNEL TIDE CHART & SCHEDULE (NOAA 9438125)     -->
+      <!-- =================================================================== -->
+      <section class="xl:col-span-7 bg-white dark:bg-storm-900 border border-slate-200 dark:border-storm-700/70 rounded-2xl p-5 shadow-sm dark:shadow-xl flex flex-col justify-between gap-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">Multnomah Channel Tides</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">NOAA Station 9438125 • Datum: MLLW (ft)</p>
+          </div>
+
+          <!-- Rising/Falling Pill + Live Countdown to Next Tide -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div id="tide-trend-pill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-storm-850 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-storm-700">
+              <span id="tide-trend-arrow">•</span>
+              <span id="tide-trend-text">Loading...</span>
+            </div>
+            <div class="bg-slate-100 dark:bg-storm-850 border border-slate-200 dark:border-storm-700/70 rounded-xl px-3 py-1.5 text-xs">
+              <span class="text-slate-500 dark:text-slate-400">Next <strong id="next-tide-type" class="text-slate-800 dark:text-white">--</strong> in </span>
+              <strong id="next-tide-countdown" class="text-teal-600 dark:text-teal-400 tabular-nums">--h --m</strong>
+              <span class="text-slate-500 dark:text-slate-400 ml-1">(<span id="next-tide-height" class="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">--</span> ft)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tide Error State -->
+        <div id="tide-error" class="hidden rounded-xl bg-amber-500/10 border border-amber-500/30 p-4 text-sm text-amber-700 dark:text-amber-300">
+          Unable to load NOAA tide predictions for Station 9438125. Will retry automatically.
+        </div>
+
+        <!-- Interactive SVG Tide Curve -->
+        <div id="tide-chart-wrapper" class="relative w-full h-52 sm:h-56 bg-slate-50 dark:bg-storm-850/60 border border-slate-200 dark:border-storm-700/60 rounded-2xl p-2 overflow-hidden">
+          <svg id="tide-svg" class="w-full h-full" preserveAspectRatio="none"></svg>
+          <!-- Hover Tooltip -->
+          <div id="tide-tooltip" class="hidden pointer-events-none absolute top-3 left-3 bg-storm-900/95 text-white border border-teal-500/40 rounded-lg px-2.5 py-1.5 text-xs shadow-lg tabular-nums">
+            <div id="tide-tooltip-time" class="font-semibold text-teal-300">--:--</div>
+            <div id="tide-tooltip-val" class="text-slate-100">-- ft MLLW</div>
+          </div>
+        </div>
+
+        <!-- Today's High / Low Tide Schedule Cards -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400">Today's Tide Schedule</span>
+            <span id="tide-now-est" class="text-xs font-medium text-teal-600 dark:text-teal-400 tabular-nums">Est. Current: -- ft</span>
+          </div>
+          <div id="tide-schedule-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- PANEL 3: LIVE RIVER CONDITIONS (USGS 14211720 + NOAA ST. HELENS)    -->
+      <!-- =================================================================== -->
+      <section class="xl:col-span-6 bg-white dark:bg-storm-900 border border-slate-200 dark:border-storm-700/70 rounded-2xl p-5 shadow-sm dark:shadow-xl flex flex-col justify-between gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">Live River Conditions</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">USGS 14211720 (Willamette at Portland) &amp; NOAA 9439201 (St. Helens)</p>
+          </div>
+          <span id="river-status-badge" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-storm-850 text-slate-500 dark:text-slate-400">Loading...</span>
+        </div>
+
+        <!-- River Error State -->
+        <div id="river-error" class="hidden rounded-xl bg-amber-500/10 border border-amber-500/30 p-4 text-sm text-amber-700 dark:text-amber-300">
+          Unable to load USGS live river sensor readings right now.
+        </div>
+
+        <!-- 6-Card Metric Grid with 48-Hour Sparklines -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          
+          <!-- 1. Water Temperature -->
+          <div class="bg-slate-50 dark:bg-storm-850/80 border border-slate-200 dark:border-storm-700/60 rounded-2xl p-3.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400">Water Temp</span>
+              <span class="text-[10px] font-medium text-teal-600 dark:text-teal-400">48h</span>
+            </div>
+            <div class="mt-1 flex items-baseline gap-1">
+              <span id="usgs-temp" class="text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">--</span>
+              <span class="text-sm font-semibold text-teal-600 dark:text-teal-400">°F</span>
+            </div>
+            <div id="spark-temp" class="h-10 mt-2 w-full"></div>
+            <div id="usgs-temp-time" class="text-[10px] text-slate-400 dark:text-slate-500 mt-1 tabular-nums">--</div>
+          </div>
+
+          <!-- 2. Current Velocity -->
+          <div class="bg-slate-50 dark:bg-storm-850/80 border border-slate-200 dark:border-storm-700/60 rounded-2xl p-3.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400">Current Velocity</span>
+              <span class="text-[10px] font-medium text-teal-600 dark:text-teal-400">48h</span>
+            </div>
+            <div class="mt-1 flex items-baseline gap-1">
+              <span id="usgs-vel" class="text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">--</span>
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">ft/s</span>
+            </div>
+            <div id="usgs-vel-sub" class="text-xs font-medium text-amber-600 dark:text-amber-400 tabular-nums">-- mph • -- kts</div>
+            <div id="spark-vel" class="h-8 mt-1 w-full"></div>
+            <div id="usgs-vel-time" class="text-[10px] text-slate-400 dark:text-slate-500 mt-1 tabular-nums">--</div>
+          </div>
+
+          <!-- 3. River Flow / Discharge -->
+          <div class="bg-slate-50 dark:bg-storm-850/80 border border-slate-200 dark:border-storm-700/60 rounded-2xl p-3.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400">River Flow</span>
+              <span class="text-[10px] font-medium text-teal-600 dark:text-teal-400">48h</span>
+            </div>
+            <div class="mt-1 flex items-baseline gap-1">
+              <span id="usgs-flow" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">--</span>
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">cfs</span>
+            </div>
+            <div id="spark-flow" class="h-10 mt-2 w-full"></div>
+            <div id="usgs-flow-time" class="text-[10px] text-slate-400 dark:text-slate-500 mt-1 tabular-nums">--</div>
+          </div>
+
+          <!-- 4. Willamette Gage Height -->
+          <div class="bg-slate-50 dark:bg-storm-850/80 border border-slate-200 dark:border-storm-700/60 rounded-2xl p-3.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400">Willamette Gage</span>
+              <span class="text-[10px] font-medium text-teal-600 dark:text-teal-400">48h</span>
+            </div>
+            <div class="mt-1 flex items-baseline gap-1">
+              <span id="usgs-gage" class="text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">--</span>
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">ft</span>
+            </div>
+            <div id="spark-gage" class="h-10 mt-2 w-full"></div>
+            <div id="usgs-gage-time" class="text-[10px] text-slate-400 dark:text-slate-500 mt-1 tabular-nums">--</div>
+          </div>
+
+          <!-- 5. Water Clarity / Turbidity -->
+          <div class="bg-slate-50 dark:bg-storm-850/80 border border-slate-200 dark:border-storm-700/60 rounded-2xl p-3.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400">Water Clarity</span>
+              <span class="text-[10px] font-medium text-teal-600 dark:text-teal-400">48h</span>
+            </div>
+            <div class="mt-1 flex items-baseline gap-1">
+              <span id="usgs-turb" class="text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">--</span>
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">FNU</span>
+            </div>
+            <div id="usgs-turb-label" class="text-xs font-medium text-slate-500 dark:text-slate-400">--</div>
+            <div id="spark-turb" class="h-8 mt-1 w-full"></div>
+            <div id="usgs-turb-time" class="text-[10px] text-slate-400 dark:text-slate-500 mt-1 tabular-nums">--</div>
+          </div>
+
+          <!-- 6. NOAA St. Helens Live Level (North End of Channel) -->
+          <div class="bg-gradient-to-br from-teal-500/10 to-cyan-600/5 dark:from-teal-500/15 dark:to-storm-850 border border-teal-500/30 dark:border-teal-500/30 rounded-2xl p-3.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] uppercase tracking-wider font-semibold text-teal-700 dark:text-teal-300">St. Helens Live</span>
+              <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-700 dark:text-teal-300">North End</span>
+            </div>
+            <div class="mt-1 flex items-baseline gap-1">
+              <span id="sthelens-level" class="text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">--</span>
+              <span class="text-xs font-semibold text-teal-600 dark:text-teal-400">ft MLLW</span>
+            </div>
+            <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-snug">
+              Observed Columbia River level at channel mouth (NOAA 9439201).
+            </p>
+            <div id="sthelens-time" class="text-[10px] text-slate-500 dark:text-slate-400 mt-2 tabular-nums">--</div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- PANEL 4: LIVE WEATHER RADAR & QUICK LINKS (WINDY.COM)               -->
+      <!-- =================================================================== -->
+      <section class="xl:col-span-6 bg-white dark:bg-storm-900 border border-slate-200 dark:border-storm-700/70 rounded-2xl p-5 shadow-sm dark:shadow-xl flex flex-col justify-between gap-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">Live Radar &amp; Wind Map</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Centered on Multnomah Channel (45.62°N, 122.82°W)</p>
+          </div>
+
+          <!-- Radar / Wind Toggle Switch -->
+          <div class="inline-flex rounded-xl bg-slate-100 dark:bg-storm-850 p-1 border border-slate-200 dark:border-storm-700/70">
+            <button id="btn-overlay-radar" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white shadow-sm transition cursor-pointer">
+              Radar
+            </button>
+            <button id="btn-overlay-wind" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+              Wind
+            </button>
+          </div>
+        </div>
+
+        <!-- Windy Live Map Embed -->
+        <div class="relative w-full h-72 sm:h-80 xl:flex-1 min-h-[280px] rounded-2xl overflow-hidden border border-slate-200 dark:border-storm-700/70 bg-storm-850">
+          <iframe
+            id="windy-iframe"
+            title="Live Weather Radar and Wind Map for Multnomah Channel"
+            src="https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=in&metricTemp=%C2%B0F&metricWind=mph&zoom=9&overlay=radar&product=radar&level=surface&lat=45.62&lon=-122.82"
+            class="w-full h-full border-0"
+            loading="lazy"
+            allowfullscreen
+          ></iframe>
+        </div>
+
+        <!-- Quick External Reference Links -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200 dark:border-storm-700/60">
+          <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500">Official Sources</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="https://tidesandcurrents.noaa.gov/stationhome.html?id=9438125" target="_blank" rel="noopener noreferrer" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-500/15 dark:bg-storm-850 dark:hover:bg-teal-500/20 text-slate-700 dark:text-slate-200 hover:text-teal-700 dark:hover:text-teal-300 border border-slate-200 dark:border-storm-700/60 transition">
+              NOAA 9438125 ↗
+            </a>
+            <a href="https://or.water.usgs.gov/will_morrison/monitors/will_morrison_all_7.html" target="_blank" rel="noopener noreferrer" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-500/15 dark:bg-storm-850 dark:hover:bg-teal-500/20 text-slate-700 dark:text-slate-200 hover:text-teal-700 dark:hover:text-teal-300 border border-slate-200 dark:border-storm-700/60 transition">
+              USGS 7-Day Charts ↗
+            </a>
+            <a href="https://tidesandcurrents.noaa.gov/ports/ports.html?id=9439201" target="_blank" rel="noopener noreferrer" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-500/15 dark:bg-storm-850 dark:hover:bg-teal-500/20 text-slate-700 dark:text-slate-200 hover:text-teal-700 dark:hover:text-teal-300 border border-slate-200 dark:border-storm-700/60 transition">
+              St. Helens PORTS ↗
+            </a>
+            <a href="https://www.willyweather.com/or/multnomah-county/multnomah-channel--sauvie-island-bridge.html" target="_blank" rel="noopener noreferrer" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-500/15 dark:bg-storm-850 dark:hover:bg-teal-500/20 text-slate-700 dark:text-slate-200 hover:text-teal-700 dark:hover:text-teal-300 border border-slate-200 dark:border-storm-700/60 transition">
+              WillyWeather Sauvie ↗
+            </a>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- =================================================================== -->
+      <!-- PANEL 5: CHANNEL CAM (BLINK LOCAL SNAPSHOT / MANUAL UPLOAD)         -->
+      <!-- =================================================================== -->
+      <section class="xl:col-span-12 bg-white dark:bg-storm-900 border border-slate-200 dark:border-storm-700/70 rounded-2xl p-5 shadow-sm dark:shadow-xl flex flex-col gap-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">Channel Cam • Blink Snapshot</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              <span id="cam-source-label">Auto-loading local channel_cam.jpg</span>
+              <span class="opacity-40 mx-1.5">|</span>
+              <span id="cam-updated-label" class="tabular-nums">Waiting for image...</span>
+            </p>
+          </div>
+
+          <!-- Camera Controls -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="cam-status-badge" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-storm-850 text-slate-500 dark:text-slate-400">Checking...</span>
+
+            <!-- Mode Toggle: Switch back to Auto if currently showing a manual upload -->
+            <button id="btn-cam-auto" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-storm-850 dark:hover:bg-storm-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-storm-700/70 transition cursor-pointer">
+              Use Auto File
+            </button>
+
+            <!-- Reload Auto File Button -->
+            <button id="btn-cam-reload" type="button" title="Reload channel_cam.jpg now" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-storm-850 dark:hover:bg-storm-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-storm-700/70 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+              </svg>
+              <span>Reload</span>
+            </button>
+
+            <!-- Upload Photo Button -->
+            <label for="cam-file-input" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-500 active:scale-95 text-white shadow-sm transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4"/>
+              </svg>
+              <span>Upload Photo</span>
+            </label>
+            <input id="cam-file-input" type="file" accept="image/*" class="hidden" />
+          </div>
+        </div>
+
+        <!-- Camera Viewport (Supports Drag & Drop + Click to Enlarge) -->
+        <div id="cam-dropzone" class="relative w-full aspect-[16/9] max-h-[460px] rounded-2xl overflow-hidden border border-slate-200 dark:border-storm-700/70 bg-slate-100 dark:bg-storm-850 flex items-center justify-center group transition">
+          <!-- Live / Uploaded Image -->
+          <img
+            id="cam-image"
+            alt="Multnomah Channel Blink Camera Snapshot"
+            class="hidden w-full h-full object-cover cursor-zoom-in transition duration-300"
+          />
+
+          <!-- Hover Hint -->
+          <div id="cam-zoom-hint" class="hidden pointer-events-none absolute bottom-3 right-3 bg-storm-950/75 backdrop-blur-sm text-white text-[11px] font-medium px-2.5 py-1 rounded-lg border border-white/10 opacity-0 group-hover:opacity-100 transition">
+            Click to enlarge • Drop photo to replace
+          </div>
+
+          <!-- Placeholder when channel_cam.jpg is not found yet -->
+          <div id="cam-placeholder" class="flex flex-col items-center justify-center text-center px-6 py-8 max-w-md">
+            <div class="w-12 h-12 rounded-2xl bg-slate-200/80 dark:bg-storm-800 border border-slate-300 dark:border-storm-700 flex items-center justify-center mb-3 text-teal-600 dark:text-teal-400">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 8a2 2 0 012-2h2.172a2 2 0 001.414-.586l.828-.828A2 2 0 0110.828 4h2.344a2 2 0 011.414.586l.828.828A2 2 0 0016.828 6H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/>
+                <circle cx="12" cy="12.5" r="3.2"/>
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">No Channel Snapshot Found Yet</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+              Run <code class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-storm-800 text-teal-700 dark:text-teal-300 font-mono text-[11px]">grab_blink_snapshot.py</code> in this folder to generate <code class="px-1 py-0.5 rounded bg-slate-200 dark:bg-storm-800 font-mono text-[11px]">channel_cam.jpg</code> automatically, or drag &amp; drop a still photo right here.
+            </p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+
+  <!-- Channel Cam Lightbox Modal -->
+  <div id="cam-lightbox" class="hidden fixed inset-0 z-50 bg-storm-950/90 backdrop-blur-sm flex items-center justify-center p-4 cursor-zoom-out">
+    <div class="relative max-w-6xl w-full flex flex-col items-center gap-2">
+      <button id="btn-cam-lightbox-close" type="button" aria-label="Close enlarged view" class="self-end px-3 py-1.5 rounded-xl bg-storm-800 hover:bg-storm-700 text-slate-200 text-xs font-semibold border border-storm-700 cursor-pointer">
+        Close ✕
+      </button>
+      <img id="cam-lightbox-img" alt="Enlarged Channel Cam Snapshot" class="max-h-[85vh] w-auto max-w-full rounded-2xl border border-storm-700 shadow-2xl object-contain" />
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                                            -->
+  <!-- ======================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // CONFIGURATION & CONSTANTS
+      // =====================================================================
+      const TZ = 'America/Los_Angeles';
+      const REFRESH_INTERVAL_SEC = 15 * 60; // 15 minutes
+      let secondsUntilRefresh = REFRESH_INTERVAL_SEC;
+      let tideState = {
+        hiloPoints: [],     // Parsed NOAA H/L events across 3 days
+        curvePoints: [],    // Continuous points for today (00:00 - 24:00 PT)
+        todayDateStr: '',   // YYYY-MM-DD in PT
+      };
+
+      // =====================================================================
+      // PACIFIC TIME UTILITIES (Timezone-Safe Regardless of Host OS Clock)
+      // =====================================================================
+
+      /**
+       * Returns structured Pacific Time components and a "pseudo-UTC" epoch ms
+       * so we can accurately compare against NOAA/Open-Meteo local timestamps.
+       */
+      function getPacificNow() {
+        const now = new Date();
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: TZ,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+          timeZoneName: 'short',
+        }).formatToParts(now);
+
+        const map = {};
+        parts.forEach((p) => { map[p.type] = p.value; });
+
+        const year = parseInt(map.year, 10);
+        const month = parseInt(map.month, 10);
+        const day = parseInt(map.day, 10);
+        const hour = parseInt(map.hour, 10) % 24;
+        const minute = parseInt(map.minute, 10);
+        const second = parseInt(map.second, 10);
+        const tzName = map.timeZoneName || 'PT';
+
+        const pseudoMs = Date.UTC(year, month - 1, day, hour, minute, second);
+        const dateStr = `${map.year}-${map.month}-${map.day}`;
+        const yyyymmdd = `${map.year}${map.month}${map.day}`;
+        const hoursFloat = hour + minute / 60 + second / 3600;
+
+        return { year, month, day, hour, minute, second, tzName, pseudoMs, dateStr, yyyymmdd, hoursFloat, rawDate: now };
+      }
+
+      /**
+       * Shifts a YYYY-MM-DD string by N days and returns YYYYMMDD for NOAA API.
+       */
+      function shiftDateYYYYMMDD(baseYear, baseMonth, baseDay, deltaDays) {
+        const d = new Date(Date.UTC(baseYear, baseMonth - 1, baseDay + deltaDays));
+        const y = d.getUTCFullYear();
+        const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+        const day = String(d.getUTCDate()).padStart(2, '0');
+        return `${y}${m}${day}`;
+      }
+
+      /**
+       * Parses a local Pacific timestamp like "2026-11-27 14:35" or "2026-11-27T14:35"
+       * into pseudo-UTC ms for exact comparisons with getPacificNow().pseudoMs.
+       */
+      function parseLocalToPseudoMs(str) {
+        const clean = str.replace('T', ' ').trim();
+        const [datePart, timePart = '00:00'] = clean.split(' ');
+        const [y, m, d] = datePart.split('-').map(Number);
+        const [hh, mm, ss = 0] = timePart.split(':').map(Number);
+        return Date.UTC(y, m - 1, d, hh, mm, ss);
+      }
+
+      /**
+       * Formats a pseudo-UTC ms or hour/min into "2:35 PM".
+       */
+      function formatPseudoTime12h(pseudoMs) {
+        const d = new Date(pseudoMs);
+        let h = d.getUTCHours();
+        const m = String(d.getUTCMinutes()).padStart(2, '0');
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        return `${h}:${m} ${ampm}`;
+      }
+
+      /**
+       * Formats an ISO timestamp (with offset, e.g. from USGS) into Pacific Time "2:15 PM".
+       */
+      function formatIsoToPacificTime(isoStr) {
+        try {
+          const d = new Date(isoStr);
+          return new Intl.DateTimeFormat('en-US', {
+            timeZone: TZ,
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true,
+          }).format(d);
+        } catch {
+          return '--';
+        }
+      }
+
+      /**
+       * Shows a subtle non-blocking toast message.
+       */
+      let toastTimeout = null;
+      function showToast(msg) {
+        const banner = document.getElementById('toast-banner');
+        const text = document.getElementById('toast-text');
+        if (!banner || !text) return;
+        text.textContent = msg;
+        banner.classList.remove('hidden');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => banner.classList.add('hidden'), 3200);
+      }
+
+      // =====================================================================
+      // CLOCK & AUTO-REFRESH TIMER
+      // =====================================================================
+      function updateClockAndCountdown() {
+        const pt = getPacificNow();
+        const h12 = pt.hour % 12 || 12;
+        const ampm = pt.hour >= 12 ? 'PM' : 'AM';
+        const mm = String(pt.minute).padStart(2, '0');
+        const ss = String(pt.second).padStart(2, '0');
+
+        document.getElementById('pt-clock').textContent = `${h12}:${mm}:${ss} ${ampm}`;
+        document.getElementById('pt-date').textContent = new Intl.DateTimeFormat('en-US', {
+          timeZone: TZ,
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+        }).format(pt.rawDate);
+        document.getElementById('pt-tz').textContent = pt.tzName;
+
+        // Countdown timer
+        secondsUntilRefresh -= 1;
+        if (secondsUntilRefresh <= 0) {
+          secondsUntilRefresh = REFRESH_INTERVAL_SEC;
+          refreshAllData();
+        }
+        const mins = Math.floor(secondsUntilRefresh / 60);
+        const secs = String(secondsUntilRefresh % 60).padStart(2, '0');
+        document.getElementById('refresh-countdown').textContent = `${mins}:${secs}`;
+
+        // Update live tide countdown every second if tide data is loaded
+        if (tideState.hiloPoints.length > 0) {
+          updateLiveTideStatus(pt);
+        }
+      }
+
+      // =====================================================================
+      // PANEL 1: OPEN-METEO WEATHER & WIND
+      // =====================================================================
+      const WMO_CODES = {
+        0:  { label: 'Clear Sky', icon: 'sun' },
+        1:  { label: 'Mainly Clear', icon: 'sun-cloud' },
+        2:  { label: 'Partly Cloudy', icon: 'sun-cloud' },
+        3:  { label: 'Overcast', icon: 'cloud' },
+        45: { label: 'Foggy', icon: 'fog' },
+        48: { label: 'Freezing Fog', icon: 'fog' },
+        51: { label: 'Light Drizzle', icon: 'rain' },
+        53: { label: 'Drizzle', icon: 'rain' },
+        55: { label: 'Heavy Drizzle', icon: 'rain' },
+        56: { label: 'Freezing Drizzle', icon: 'rain' },
+        57: { label: 'Freezing Drizzle', icon: 'rain' },
+        61: { label: 'Light Rain', icon: 'rain' },
+        63: { label: 'Rain', icon: 'rain' },
+        65: { label: 'Heavy Rain', icon: 'heavy-rain' },
+        66: { label: 'Freezing Rain', icon: 'rain' },
+        67: { label: 'Heavy Freezing Rain', icon: 'heavy-rain' },
+        71: { label: 'Light Snow', icon: 'snow' },
+        73: { label: 'Snow', icon: 'snow' },
+        75: { label: 'Heavy Snow', icon: 'snow' },
+        77: { label: 'Snow Grains', icon: 'snow' },
+        80: { label: 'Rain Showers', icon: 'rain' },
+        81: { label: 'Mod. Showers', icon: 'rain' },
+        82: { label: 'Heavy Showers', icon: 'heavy-rain' },
+        85: { label: 'Snow Showers', icon: 'snow' },
+        86: { label: 'Heavy Snow Showers', icon: 'snow' },
+        95: { label: 'Thunderstorm', icon: 'storm' },
+        96: { label: 'T-Storm + Hail', icon: 'storm' },
+        99: { label: 'Severe T-Storm', icon: 'storm' },
+      };
+
+      function getWeatherSvg(type, sizeClass = 'w-12 h-12') {
+        switch (type) {
+          case 'sun':
+            return `<svg class="${sizeClass} text-amber-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="currentColor" fill-opacity="0.2"/><path stroke-linecap="round" d="M12 2.5v2.2m0 14.6v2.2M4.93 4.93l1.55 1.55m11.04 11.04l1.55 1.55M2.5 12h2.2m14.6 0h2.2M4.93 19.07l1.55-1.55m11.04-11.04l1.55-1.55"/></svg>`;
+          case 'sun-cloud':
+            return `<svg class="${sizeClass}" viewBox="0 0 24 24" fill="none"><circle cx="9.5" cy="9" r="3.5" class="text-amber-400" stroke="currentColor" stroke-width="1.8" fill="currentColor" fill-opacity="0.2"/><path d="M9.5 3v1.5M4.5 9H3M5.8 5.3L4.7 4.2M13.2 5.3l1.1-1.1" class="text-amber-400" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8.5 18.5h9a3.5 3.5 0 00.5-6.96A5 5 0 008.3 10.6 3.5 3.5 0 008.5 18.5z" class="text-slate-400 dark:text-slate-200" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>`;
+          case 'cloud':
+            return `<svg class="${sizeClass} text-slate-400 dark:text-slate-300" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linejoin="round" d="M6.5 18h11a4 4 0 00.6-7.95A5.5 5.5 0 007.3 9.1 4 4 0 006.5 18z"/></svg>`;
+          case 'fog':
+            return `<svg class="${sizeClass} text-slate-400 dark:text-slate-300" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24"><path d="M5 10h14M3 14h18M6 18h12M8 6h8"/></svg>`;
+          case 'rain':
+          case 'heavy-rain':
+            return `<svg class="${sizeClass}" viewBox="0 0 24 24" fill="none"><path d="M6.5 15h11a3.5 3.5 0 00.5-6.96A5 5 0 008.2 7.2 3.5 3.5 0 006.5 15z" class="text-slate-400 dark:text-slate-300" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 18l-1 3M12.5 18l-1 3M16.5 18l-1 3" class="text-teal-500 dark:text-teal-400" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+          case 'snow':
+            return `<svg class="${sizeClass}" viewBox="0 0 24 24" fill="none"><path d="M6.5 14.5h11a3.5 3.5 0 00.5-6.96A5 5 0 008.2 6.7 3.5 3.5 0 006.5 14.5z" class="text-slate-300" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="18.5" r="1.2" class="fill-cyan-400"/><circle cx="13" cy="19.5" r="1.2" class="fill-cyan-400"/><circle cx="16.5" cy="18" r="1.2" class="fill-cyan-400"/></svg>`;
+          case 'storm':
+            return `<svg class="${sizeClass}" viewBox="0 0 24 24" fill="none"><path d="M6.5 14.5h11a3.5 3.5 0 00.5-6.96A5 5 0 008.2 6.7 3.5 3.5 0 006.5 14.5z" class="text-slate-400" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.7"/><path d="M13 14.5l-2.5 4h2.5l-1.5 3.5 4.5-5h-2.5l1.5-2.5z" class="fill-amber-400"/></svg>`;
+          default:
+            return `<svg class="${sizeClass} text-teal-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/></svg>`;
+        }
+      }
+
+      function degreesToCompass(deg) {
+        const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+        return dirs[Math.round(((deg % 360) / 22.5)) % 16];
+      }
+
+      async function fetchWeather() {
+        const badge = document.getElementById('weather-status-badge');
+        const errBox = document.getElementById('weather-error');
+        const content = document.getElementById('weather-content');
+
+        const url = 'https://api.open-meteo.com/v1/forecast?latitude=45.62&longitude=-122.82&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FLos_Angeles&forecast_days=5';
+
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const cur = data.current;
+          const daily = data.daily;
+
+          const wmo = WMO_CODES[cur.weather_code] || { label: 'Conditions', icon: 'cloud' };
+          document.getElementById('weather-temp').textContent = Math.round(cur.temperature_2m);
+          document.getElementById('weather-feels').textContent = `${Math.round(cur.apparent_temperature)}°F`;
+          document.getElementById('weather-condition').textContent = wmo.label;
+          document.getElementById('weather-icon-box').innerHTML = getWeatherSvg(wmo.icon, 'w-14 h-14');
+
+          // Wind & Animated Compass
+          const windDeg = cur.wind_direction_10m || 0;
+          document.getElementById('wind-dir').textContent = degreesToCompass(windDeg);
+          document.getElementById('wind-speed').textContent = Math.round(cur.wind_speed_10m);
+          document.getElementById('wind-gusts').textContent = Math.round(cur.wind_gusts_10m);
+          // Point arrow in the direction wind is blowing FROM (meteorological bearing)
+          document.getElementById('wind-compass-arrow').style.transform = `rotate(${windDeg}deg)`;
+
+          // Pressure (hPa to inHg), Humidity, Sunrise & Sunset
+          const inHg = (cur.surface_pressure * 0.02953).toFixed(2);
+          document.getElementById('weather-pressure').textContent = inHg;
+          document.getElementById('weather-humidity').textContent = Math.round(cur.relative_humidity_2m);
+          document.getElementById('weather-sunrise').textContent = formatPseudoTime12h(parseLocalToPseudoMs(daily.sunrise[0]));
+          document.getElementById('weather-sunset').textContent = formatPseudoTime12h(parseLocalToPseudoMs(daily.sunset[0]));
+
+          // 5-Day Forecast Strip
+          const strip = document.getElementById('forecast-strip');
+          strip.innerHTML = '';
+          for (let i = 0; i < Math.min(5, daily.time.length); i++) {
+            const [y, m, d] = daily.time[i].split('-').map(Number);
+            const dayName = i === 0
+              ? 'Today'
+              : new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
+            const dayWmo = WMO_CODES[daily.weather_code[i]] || { icon: 'cloud' };
+            const precip = daily.precipitation_probability_max[i] ?? 0;
+            const hi = Math.round(daily.temperature_2m_max[i]);
+            const lo = Math.round(daily.temperature_2m_min[i]);
+
+            strip.insertAdjacentHTML('beforeend', `
+              <div class="bg-slate-50 dark:bg-storm-850/75 border border-slate-200 dark:border-storm-700/50 rounded-xl p-2 flex flex-col items-center text-center gap-1">
+                <span class="text-xs font-semibold ${i === 0 ? 'text-teal-600 dark:text-teal-400' : 'text-slate-600 dark:text-slate-300'}">${dayName}</span>
+                ${getWeatherSvg(dayWmo.icon, 'w-7 h-7')}
+                <span class="text-[10px] font-medium text-cyan-600 dark:text-cyan-400 tabular-nums">${precip}%</span>
+                <div class="text-xs tabular-nums">
+                  <span class="font-bold text-slate-900 dark:text-white">${hi}°</span>
+                  <span class="text-slate-400 dark:text-slate-500 ml-0.5">${lo}°</span>
+                </div>
+              </div>
+            `);
+          }
+
+          errBox.classList.add('hidden');
+          content.classList.remove('opacity-40');
+          badge.textContent = 'Live';
+          badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300';
+        } catch (err) {
+          console.error('Open-Meteo error:', err);
+          errBox.classList.remove('hidden');
+          badge.textContent = 'Offline';
+          badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300';
+        }
+      }
+
+      // =====================================================================
+      // PANEL 2: NOAA MULTNOMAH CHANNEL TIDES (STATION 9438125)
+      // =====================================================================
+
+      /**
+       * Smooth cosine interpolation between bracketing High/Low tide events.
+       * Used automatically if NOAA subordinate station 9438125 restricts 15-min intervals.
+       */
+      function interpolateTideAt(targetPseudoMs, hiloPoints) {
+        if (!hiloPoints || hiloPoints.length < 2) return null;
+        for (let i = 0; i < hiloPoints.length - 1; i++) {
+          const p0 = hiloPoints[i];
+          const p1 = hiloPoints[i + 1];
+          if (targetPseudoMs >= p0.ms && targetPseudoMs <= p1.ms) {
+            const ratio = (targetPseudoMs - p0.ms) / (p1.ms - p0.ms);
+            // Smooth harmonic cosine curve between tide extrema
+            const mu = (1 - Math.cos(ratio * Math.PI)) / 2;
+            return p0.v + (p1.v - p0.v) * mu;
+          }
+        }
+        return hiloPoints[0].v;
+      }
+
+      async function fetchTides() {
+        const errBox = document.getElementById('tide-error');
+        const pt = getPacificNow();
+        tideState.todayDateStr = pt.dateStr;
+
+        // Fetch yesterday through tomorrow so curve boundaries at 00:00 and 24:00 are exact
+        const beginDate = shiftDateYYYYMMDD(pt.year, pt.month, pt.day, -1);
+        const endDate = shiftDateYYYYMMDD(pt.year, pt.month, pt.day, 1);
+
+        const hiloUrl = `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?begin_date=${beginDate}&end_date=${endDate}&station=9438125&product=predictions&datum=MLLW&time_zone=lst_ldt&units=english&interval=hilo&application=MultnomahDashboard&format=json`;
+        const curveUrl = `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?begin_date=${pt.yyyymmdd}&end_date=${pt.yyyymmdd}&station=9438125&product=predictions&datum=MLLW&time_zone=lst_ldt&units=english&interval=15&application=MultnomahDashboard&format=json`;
+
+        try {
+          const hiloRes = await fetch(hiloUrl);
+          if (!hiloRes.ok) throw new Error(`NOAA HTTP ${hiloRes.status}`);
+          const hiloJson = await hiloRes.json();
+          if (hiloJson.error || !hiloJson.predictions) {
+            throw new Error(hiloJson.error?.message || 'No tide predictions');
+          }
+
+          const hiloPoints = hiloJson.predictions.map((p) => ({
+            t: p.t,
+            ms: parseLocalToPseudoMs(p.t),
+            v: parseFloat(p.v),
+            type: p.type, // 'H' or 'L'
+            dateStr: p.t.split(' ')[0],
+          }));
+
+          tideState.hiloPoints = hiloPoints;
+
+          // Attempt to get native 15-min points; fallback seamlessly to harmonic cosine curve
+          let curvePoints = [];
+          try {
+            const curveRes = await fetch(curveUrl);
+            const curveJson = await curveRes.json();
+            if (curveJson.predictions && curveJson.predictions.length > 20) {
+              curvePoints = curveJson.predictions.map((p) => {
+                const ms = parseLocalToPseudoMs(p.t);
+                const d = new Date(ms);
+                return {
+                  ms,
+                  hour: d.getUTCHours() + d.getUTCMinutes() / 60,
+                  v: parseFloat(p.v),
+                };
+              });
+            }
+          } catch {
+            // Subordinate stations often only support hilo; handled cleanly below
+          }
+
+          if (curvePoints.length === 0) {
+            const startOfTodayMs = Date.UTC(pt.year, pt.month - 1, pt.day, 0, 0, 0);
+            for (let m = 0; m <= 24 * 60; m += 15) {
+              const ms = startOfTodayMs + m * 60000;
+              const v = interpolateTideAt(ms, hiloPoints);
+              curvePoints.push({ ms, hour: m / 60, v });
+            }
+          }
+
+          tideState.curvePoints = curvePoints;
+          errBox.classList.add('hidden');
+
+          renderTideSchedule(pt);
+          updateLiveTideStatus(pt);
+          renderTideChart(pt);
+        } catch (err) {
+          console.error('NOAA Tide error:', err);
+          errBox.classList.remove('hidden');
+        }
+      }
+
+      function updateLiveTideStatus(pt) {
+        const hilo = tideState.hiloPoints;
+        if (!hilo.length) return;
+
+        // Find the next upcoming High or Low event
+        const nextIdx = hilo.findIndex((p) => p.ms > pt.pseudoMs);
+        if (nextIdx === -1) return;
+
+        const nextEvt = hilo[nextIdx];
+        const isRising = nextEvt.type === 'H';
+        const diffMs = Math.max(0, nextEvt.ms - pt.pseudoMs);
+        const diffH = Math.floor(diffMs / 3600000);
+        const diffM = Math.floor((diffMs % 3600000) / 60000);
+
+        const pill = document.getElementById('tide-trend-pill');
+        const arrow = document.getElementById('tide-trend-arrow');
+        const trendText = document.getElementById('tide-trend-text');
+
+        if (isRising) {
+          pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30';
+          arrow.textContent = '▲';
+          trendText.textContent = 'Tide Rising';
+        } else {
+          pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30';
+          arrow.textContent = '▼';
+          trendText.textContent = 'Tide Falling';
+        }
+
+        document.getElementById('next-tide-type').textContent = isRising ? 'High' : 'Low';
+        document.getElementById('next-tide-countdown').textContent = `${diffH}h ${String(diffM).padStart(2, '0')}m`;
+        document.getElementById('next-tide-height').textContent = nextEvt.v.toFixed(1);
+
+        const estNow = interpolateTideAt(pt.pseudoMs, hilo);
+        if (estNow !== null) {
+          document.getElementById('tide-now-est').textContent = `Est. Current: ${estNow.toFixed(2)} ft MLLW`;
+        }
+      }
+
+      function renderTideSchedule(pt) {
+        const grid = document.getElementById('tide-schedule-grid');
+        grid.innerHTML = '';
+
+        const todaysEvents = tideState.hiloPoints.filter((p) => p.dateStr === pt.dateStr);
+        todaysEvents.forEach((evt) => {
+          const isHigh = evt.type === 'H';
+          const isPast = evt.ms < pt.pseudoMs;
+          const badgeColor = isHigh
+            ? 'text-teal-700 dark:text-teal-300 bg-teal-500/15'
+            : 'text-amber-700 dark:text-amber-300 bg-amber-500/15';
+
+          grid.insertAdjacentHTML('beforeend', `
+            <div class="rounded-xl px-3 py-2.5 border ${isPast ? 'opacity-55 bg-slate-50/70 dark:bg-storm-850/40 border-slate-200 dark:border-storm-700/40' : 'bg-slate-50 dark:bg-storm-850/90 border-slate-200 dark:border-storm-700/70'} flex items-center justify-between gap-2">
+              <div>
+                <span class="inline-block text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-md ${badgeColor}">
+                  ${isHigh ? '▲ High' : '▼ Low'}
+                </span>
+                <div class="text-sm font-bold text-slate-900 dark:text-white mt-1 tabular-nums">${formatPseudoTime12h(evt.ms)}</div>
+              </div>
+              <div class="text-right tabular-nums">
+                <span class="text-lg font-extrabold text-slate-900 dark:text-white">${evt.v.toFixed(1)}</span>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 block -mt-1">ft</span>
+              </div>
+            </div>
+          `);
+        });
+      }
+
+      function renderTideChart(pt) {
+        const svg = document.getElementById('tide-svg');
+        const pts = tideState.curvePoints;
+        if (!pts.length) return;
+
+        const W = 760;
+        const H = 210;
+        const padL = 36;
+        const padR = 16;
+        const padT = 24;
+        const padB = 26;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const vals = pts.map((p) => p.v);
+        const minV = Math.floor(Math.min(...vals) - 0.5);
+        const maxV = Math.ceil(Math.max(...vals) + 0.6);
+        const rangeV = Math.max(1, maxV - minV);
+
+        const xForHour = (h) => padL + (h / 24) * plotW;
+        const yForVal = (v) => padT + plotH - ((v - minV) / rangeV) * plotH;
+
+        // Build smooth polyline & area path
+        const lineCoords = pts.map((p) => `${xForHour(p.hour).toFixed(1)},${yForVal(p.v).toFixed(1)}`);
+        const linePath = `M ${lineCoords.join(' L ')}`;
+        const areaPath = `${linePath} L ${xForHour(24).toFixed(1)},${(padT + plotH).toFixed(1)} L ${xForHour(0).toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+
+        // Horizontal grid lines
+        let gridLines = '';
+        const step = rangeV > 6 ? 2 : 1;
+        for (let v = minV; v <= maxV; v += step) {
+          const y = yForVal(v);
+          gridLines += `
+            <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="currentColor" class="text-slate-200 dark:text-storm-700/60" stroke-width="1" stroke-dasharray="3 3" />
+            <text x="${padL - 6}" y="${y + 3.5}" text-anchor="end" class="fill-slate-400 dark:fill-slate-500 text-[10px] font-medium">${v}ft</text>
+          `;
+        }
+
+        // X-axis time labels (every 4 hours)
+        let xLabels = '';
+        const hoursTicks = [0, 4, 8, 12, 16, 20, 24];
+        const hourNames = ['12a', '4a', '8a', '12p', '4p', '8p', '12a'];
+        hoursTicks.forEach((h, idx) => {
+          const x = xForHour(h);
+          xLabels += `<text x="${x}" y="${H - 6}" text-anchor="middle" class="fill-slate-400 dark:fill-slate-500 text-[10px] font-medium">${hourNames[idx]}</text>`;
+        });
+
+        // High/Low markers for today
+        const todaysHilo = tideState.hiloPoints.filter((p) => p.dateStr === pt.dateStr);
+        let hiloMarkers = '';
+        todaysHilo.forEach((evt) => {
+          const d = new Date(evt.ms);
+          const h = d.getUTCHours() + d.getUTCMinutes() / 60;
+          const x = xForHour(h);
+          const y = yForVal(evt.v);
+          const color = evt.type === 'H' ? '#14b8a6' : '#f59e0b';
+          const labelY = evt.type === 'H' ? Math.max(14, y - 10) : Math.min(padT + plotH - 6, y + 15);
+          hiloMarkers += `
+            <circle cx="${x}" cy="${y}" r="4" fill="${color}" stroke="#0d1620" stroke-width="1.5" />
+            <text x="${x}" y="${labelY}" text-anchor="middle" fill="${color}" class="text-[10px] font-bold">${evt.v.toFixed(1)}ft</text>
+          `;
+        });
+
+        // Current Pacific Time marker
+        const nowX = xForHour(pt.hoursFloat);
+        const nowVal = interpolateTideAt(pt.pseudoMs, tideState.hiloPoints) ?? pts[0].v;
+        const nowY = yForVal(nowVal);
+
+        svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+        svg.innerHTML = `
+          <defs>
+            <linearGradient id="tideGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#14b8a6" stop-opacity="0.42" />
+              <stop offset="100%" stop-color="#14b8a6" stop-opacity="0.02" />
+            </linearGradient>
+          </defs>
+          ${gridLines}
+          ${xLabels}
+          <path d="${areaPath}" fill="url(#tideGrad)" />
+          <path d="${linePath}" fill="none" stroke="#14b8a6" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+          ${hiloMarkers}
+          <!-- Current Time Marker -->
+          <line x1="${nowX}" y1="${padT}" x2="${nowX}" y2="${padT + plotH}" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 3" />
+          <circle cx="${nowX}" cy="${nowY}" r="7" fill="#fbbf24" fill-opacity="0.28" class="pulse-marker" />
+          <circle cx="${nowX}" cy="${nowY}" r="4.5" fill="#fbbf24" stroke="#0d1620" stroke-width="1.5" />
+          <!-- Hover Crosshair -->
+          <line id="tide-hover-line" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 2" class="hidden" />
+        `;
+
+        // Interactive hover inspection
+        const tooltip = document.getElementById('tide-tooltip');
+        const ttTime = document.getElementById('tide-tooltip-time');
+        const ttVal = document.getElementById('tide-tooltip-val');
+        const hoverLine = document.getElementById('tide-hover-line');
+
+        svg.onmousemove = (e) => {
+          const rect = svg.getBoundingClientRect();
+          const relX = ((e.clientX - rect.left) / rect.width) * W;
+          const clampedX = Math.max(padL, Math.min(W - padR, relX));
+          const hour = ((clampedX - padL) / plotW) * 24;
+          const idx = Math.min(pts.length - 1, Math.max(0, Math.round((hour / 24) * (pts.length - 1))));
+          const ptData = pts[idx];
+
+          hoverLine.setAttribute('x1', clampedX);
+          hoverLine.setAttribute('x2', clampedX);
+          hoverLine.classList.remove('hidden');
+
+          ttTime.textContent = formatPseudoTime12h(ptData.ms);
+          ttVal.textContent = `${ptData.v.toFixed(2)} ft MLLW`;
+          tooltip.classList.remove('hidden');
+        };
+        svg.onmouseleave = () => {
+          tooltip.classList.add('hidden');
+          hoverLine.classList.add('hidden');
+        };
+      }
+
+      // =====================================================================
+      // PANEL 3: USGS WILLAMETTE RIVER (14211720) + NOAA ST. HELENS (9439201)
+      // =====================================================================
+
+      /**
+       * Renders a crisp mini 48-hour SVG sparkline inside a container element.
+       */
+      function renderSparkline(containerId, values, strokeColor = '#14b8a6') {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        if (!values || values.length < 2) {
+          el.innerHTML = `<div class="h-full flex items-center text-[10px] text-slate-400">No trend data</div>`;
+          return;
+        }
+
+        // Downsample if very dense so SVG stays lightweight
+        const step = Math.max(1, Math.floor(values.length / 48));
+        const sampled = values.filter((_, i) => i % step === 0 || i === values.length - 1);
+
+        const W = 180;
+        const H = 36;
+        const min = Math.min(...sampled);
+        const max = Math.max(...sampled);
+        const span = max - min || 1;
+
+        const coords = sampled.map((v, i) => {
+          const x = (i / (sampled.length - 1)) * W;
+          const y = H - 4 - ((v - min) / span) * (H - 8);
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        });
+
+        const pathD = `M ${coords.join(' L ')}`;
+        const areaD = `${pathD} L ${W},${H} L 0,${H} Z`;
+        const gradId = `sg-${containerId}`;
+
+        el.innerHTML = `
+          <svg viewBox="0 0 ${W} ${H}" class="w-full h-full overflow-visible" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.30" />
+                <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.0" />
+              </linearGradient>
+            </defs>
+            <path d="${areaD}" fill="url(#${gradId})" />
+            <path d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        `;
+      }
+
+      /**
+       * Extracts the most complete time series for a given parameter code
+       * from the modernized USGS Water Data OGC API v1 (GeoJSON features).
+       */
+      function extractUsgsOgcSeries(features, paramCd) {
+        const bySeries = new Map();
+
+        for (const f of features) {
+          const p = f?.properties;
+          if (!p || p.parameter_code !== paramCd) continue;
+
+          const num = parseFloat(p.value);
+          if (isNaN(num) || num <= -99999) continue;
+
+          const tsId = p.time_series_id || 'default';
+          if (!bySeries.has(tsId)) bySeries.set(tsId, []);
+          bySeries.get(tsId).push({ num, dt: p.time, ms: new Date(p.time).getTime() });
+        }
+
+        let best = null;
+        for (const list of bySeries.values()) {
+          if (!best || list.length > best.length) {
+            best = list;
+          }
+        }
+
+        if (!best || best.length === 0) return null;
+        best.sort((a, b) => a.ms - b.ms);
+        return best;
+      }
+
+      /**
+       * Legacy fallback parser for waterservices.usgs.gov/nwis/iv/
+       */
+      function extractUsgsLegacySeries(timeSeriesList, paramCd) {
+        const matching = timeSeriesList.filter((ts) => ts.variable?.variableCode?.[0]?.value === paramCd);
+        let best = null;
+
+        for (const ts of matching) {
+          const rawVals = ts.values?.[0]?.value || [];
+          const valid = rawVals
+            .map((v) => ({ num: parseFloat(v.value), dt: v.dateTime }))
+            .filter((v) => !isNaN(v.num) && v.num > -99999);
+
+          if (valid.length > 0 && (!best || valid.length > best.length)) {
+            best = valid;
+          }
+        }
+        return best;
+      }
+
+      async function fetchUsgsData() {
+        // Primary: Modernized USGS Water Data OGC API v1 (past 48 hours)
+        const ogcUrl =
+          'https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous/items' +
+          '?f=json&monitoring_location_id=USGS-14211720&time=P2D' +
+          '&properties=time_series_id,parameter_code,time,value&skipGeometry=true&limit=10000';
+
+        try {
+          const res = await fetch(ogcUrl);
+          if (!res.ok) throw new Error(`OGC HTTP ${res.status}`);
+          const json = await res.json();
+          if (Array.isArray(json?.features) && json.features.length > 0) {
+            return { mode: 'ogc', data: json.features };
+          }
+          throw new Error('Empty OGC feature list');
+        } catch (ogcErr) {
+          console.warn('USGS OGC API failed, attempting legacy fallback:', ogcErr);
+          const legacyUrl =
+            'https://waterservices.usgs.gov/nwis/iv/?format=json&sites=14211720' +
+            '&parameterCd=00010,00060,00065,72255,63680&period=P2D';
+          const res = await fetch(legacyUrl);
+          if (!res.ok) throw new Error(`Legacy HTTP ${res.status}`);
+          const json = await res.json();
+          if (json?.value?.timeSeries) {
+            return { mode: 'legacy', data: json.value.timeSeries };
+          }
+          throw new Error('No USGS data returned');
+        }
+      }
+
+      async function fetchUsgsAndStHelens() {
+        const badge = document.getElementById('river-status-badge');
+        const errBox = document.getElementById('river-error');
+
+        const stHelensUrl =
+          'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?date=latest&station=9439201' +
+          '&product=water_level&datum=MLLW&time_zone=lst_ldt&units=english&application=MultnomahDashboard&format=json';
+
+        // Fetch both in parallel so one failing doesn't block the other
+        const [usgsResult, stHelensResult] = await Promise.allSettled([
+          fetchUsgsData(),
+          fetch(stHelensUrl).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+        ]);
+
+        // 1. Process USGS 14211720
+        if (usgsResult.status === 'fulfilled') {
+          const { mode, data } = usgsResult.value;
+          const getSeries = (code) =>
+            mode === 'ogc' ? extractUsgsOgcSeries(data, code) : extractUsgsLegacySeries(data, code);
+
+          // Water Temp (00010, °C -> °F)
+          const tempSeries = getSeries('00010');
+          if (tempSeries) {
+            const fVals = tempSeries.map((x) => (x.num * 9) / 5 + 32);
+            const latest = fVals[fVals.length - 1];
+            document.getElementById('usgs-temp').textContent = latest.toFixed(1);
+            document.getElementById('usgs-temp-time').textContent = `Updated ${formatIsoToPacificTime(tempSeries[tempSeries.length - 1].dt)}`;
+            renderSparkline('spark-temp', fVals, '#14b8a6');
+          } else {
+            document.getElementById('usgs-temp').textContent = 'N/A';
+          }
+
+          // Current Velocity (72255, ft/s -> mph & knots)
+          const velSeries = getSeries('72255');
+          if (velSeries) {
+            const vals = velSeries.map((x) => x.num);
+            const latest = vals[vals.length - 1];
+            const mph = (latest * 0.681818).toFixed(2);
+            const kts = (latest * 0.592484).toFixed(2);
+            document.getElementById('usgs-vel').textContent = latest.toFixed(2);
+            document.getElementById('usgs-vel-sub').textContent = `${mph} mph • ${kts} kts`;
+            document.getElementById('usgs-vel-time').textContent = `Updated ${formatIsoToPacificTime(velSeries[velSeries.length - 1].dt)}`;
+            renderSparkline('spark-vel', vals, '#f59e0b');
+          } else {
+            document.getElementById('usgs-vel').textContent = 'N/A';
+            document.getElementById('usgs-vel-sub').textContent = 'Sensor offline';
+          }
+
+          // River Flow / Discharge (00060, cfs)
+          const flowSeries = getSeries('00060');
+          if (flowSeries) {
+            const vals = flowSeries.map((x) => x.num);
+            const latest = vals[vals.length - 1];
+            document.getElementById('usgs-flow').textContent = Math.round(latest).toLocaleString('en-US');
+            document.getElementById('usgs-flow-time').textContent = `Updated ${formatIsoToPacificTime(flowSeries[flowSeries.length - 1].dt)}`;
+            renderSparkline('spark-flow', vals, '#38bdf8');
+          } else {
+            document.getElementById('usgs-flow').textContent = 'N/A';
+          }
+
+          // Gage Height (00065, ft)
+          const gageSeries = getSeries('00065');
+          if (gageSeries) {
+            const vals = gageSeries.map((x) => x.num);
+            const latest = vals[vals.length - 1];
+            document.getElementById('usgs-gage').textContent = latest.toFixed(2);
+            document.getElementById('usgs-gage-time').textContent = `Updated ${formatIsoToPacificTime(gageSeries[gageSeries.length - 1].dt)}`;
+            renderSparkline('spark-gage', vals, '#2dd4bf');
+          } else {
+            document.getElementById('usgs-gage').textContent = 'N/A';
+          }
+
+          // Turbidity / Clarity (63680, FNU)
+          const turbSeries = getSeries('63680');
+          if (turbSeries) {
+            const vals = turbSeries.map((x) => x.num);
+            const latest = vals[vals.length - 1];
+            document.getElementById('usgs-turb').textContent = latest.toFixed(1);
+            const clarityDesc = latest < 5 ? 'Clear water' : latest < 15 ? 'Moderately clear' : 'Murky / high runoff';
+            document.getElementById('usgs-turb-label').textContent = clarityDesc;
+            document.getElementById('usgs-turb-time').textContent = `Updated ${formatIsoToPacificTime(turbSeries[turbSeries.length - 1].dt)}`;
+            renderSparkline('spark-turb', vals, '#a78bfa');
+          } else {
+            document.getElementById('usgs-turb').textContent = 'N/A';
+            document.getElementById('usgs-turb-label').textContent = 'Not currently reported';
+          }
+
+          errBox.classList.add('hidden');
+          badge.textContent = mode === 'ogc' ? 'Live' : 'Live (Legacy)';
+          badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300';
+        } else {
+          console.error('USGS fetch error:', usgsResult.reason);
+          errBox.classList.remove('hidden');
+          badge.textContent = 'USGS Offline';
+          badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300';
+        }
+
+        // 2. Process NOAA St. Helens (9439201)
+        if (stHelensResult.status === 'fulfilled' && stHelensResult.value?.data?.length) {
+          const obs = stHelensResult.value.data[0];
+          const val = parseFloat(obs.v);
+          document.getElementById('sthelens-level').textContent = isNaN(val) ? '--' : val.toFixed(2);
+          document.getElementById('sthelens-time').textContent = `Observed ${formatPseudoTime12h(parseLocalToPseudoMs(obs.t))} PT`;
+        } else {
+          console.error('St. Helens fetch error:', stHelensResult.reason);
+          document.getElementById('sthelens-level').textContent = 'N/A';
+          document.getElementById('sthelens-time').textContent = 'NOAA 9439201 unavailable';
+        }
+      }
+
+      // =====================================================================
+      // PANEL 5: CHANNEL CAM (AUTO channel_cam.jpg + MANUAL UPLOAD FALLBACK)
+      // =====================================================================
+      const CAM_STORAGE_KEY = 'riverhouse_cam_manual_img';
+      const CAM_STORAGE_TIME_KEY = 'riverhouse_cam_manual_time';
+      const CAM_AUTO_FILENAME = 'channel_cam.jpg';
+
+      function getManualCamData() {
+        try {
+          const dataUrl = localStorage.getItem(CAM_STORAGE_KEY);
+          const timeLabel = localStorage.getItem(CAM_STORAGE_TIME_KEY);
+          return dataUrl ? { dataUrl, timeLabel } : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function showCamImage(src, modeLabel, updatedText, isManual) {
+        const img = document.getElementById('cam-image');
+        const placeholder = document.getElementById('cam-placeholder');
+        const zoomHint = document.getElementById('cam-zoom-hint');
+        const badge = document.getElementById('cam-status-badge');
+        const sourceLabel = document.getElementById('cam-source-label');
+        const updatedLabel = document.getElementById('cam-updated-label');
+        const btnAuto = document.getElementById('btn-cam-auto');
+
+        img.src = src;
+        img.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+        zoomHint.classList.remove('hidden');
+
+        sourceLabel.textContent = modeLabel;
+        updatedLabel.textContent = updatedText;
+        badge.textContent = isManual ? 'Manual' : 'Auto Live';
+        badge.className = isManual
+          ? 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-700 dark:text-cyan-300'
+          : 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300';
+
+        btnAuto.classList.toggle('hidden', !isManual);
+      }
+
+      function showCamPlaceholder(reasonText) {
+        const img = document.getElementById('cam-image');
+        const placeholder = document.getElementById('cam-placeholder');
+        const zoomHint = document.getElementById('cam-zoom-hint');
+        const badge = document.getElementById('cam-status-badge');
+        const sourceLabel = document.getElementById('cam-source-label');
+        const updatedLabel = document.getElementById('cam-updated-label');
+        const btnAuto = document.getElementById('btn-cam-auto');
+
+        img.classList.add('hidden');
+        img.removeAttribute('src');
+        placeholder.classList.remove('hidden');
+        zoomHint.classList.add('hidden');
+
+        sourceLabel.textContent = `Looking for ./${CAM_AUTO_FILENAME}`;
+        updatedLabel.textContent = reasonText;
+        badge.textContent = 'No Image';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300';
+        btnAuto.classList.add('hidden');
+      }
+
+      function refreshChannelCam(forceAuto = false) {
+        if (forceAuto) {
+          try {
+            localStorage.removeItem(CAM_STORAGE_KEY);
+            localStorage.removeItem(CAM_STORAGE_TIME_KEY);
+          } catch { /* ignore */ }
+        }
+
+        const manual = getManualCamData();
+        if (manual && !forceAuto) {
+          showCamImage(
+            manual.dataUrl,
+            'Manual uploaded photo (saved in browser)',
+            manual.timeLabel || 'Uploaded manually',
+            true
+          );
+          return Promise.resolve();
+        }
+
+        return new Promise((resolve) => {
+          const probe = new Image();
+          const cacheBuster = Date.now();
+          const url = `${CAM_AUTO_FILENAME}?t=${cacheBuster}`;
+
+          probe.onload = () => {
+            const pt = getPacificNow();
+            showCamImage(
+              url,
+              `Auto-syncing ./${CAM_AUTO_FILENAME}`,
+              `Checked ${formatPseudoTime12h(pt.pseudoMs)} ${pt.tzName}`,
+              false
+            );
+            resolve();
+          };
+
+          probe.onerror = () => {
+            showCamPlaceholder('Not found in dashboard folder');
+            resolve();
+          };
+
+          probe.src = url;
+        });
+      }
+
+      function handleManualCamFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Please choose an image file (JPG, PNG, or WebP).');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const dataUrl = e.target.result;
+          const pt = getPacificNow();
+          const stamp = `Uploaded ${formatPseudoTime12h(pt.pseudoMs)} ${pt.tzName}`;
+          try {
+            localStorage.setItem(CAM_STORAGE_KEY, dataUrl);
+            localStorage.setItem(CAM_STORAGE_TIME_KEY, stamp);
+          } catch {
+            showToast('Image displayed (too large to persist across reloads).');
+          }
+          showCamImage(dataUrl, 'Manual uploaded photo (saved in browser)', stamp, true);
+          showToast('Channel Cam photo updated.');
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // =====================================================================
+      // MASTER REFRESH ORCHESTRATOR
+      // =====================================================================
+      async function refreshAllData() {
+        const icon = document.getElementById('icon-refresh');
+        icon.classList.add('animate-spin-fast');
+
+        await Promise.allSettled([
+          fetchWeather(),
+          fetchTides(),
+          fetchUsgsAndStHelens(),
+          refreshChannelCam(),
+        ]);
+
+        const pt = getPacificNow();
+        document.getElementById('last-updated-label').textContent = `Last synced ${formatPseudoTime12h(pt.pseudoMs)} ${pt.tzName}`;
+        secondsUntilRefresh = REFRESH_INTERVAL_SEC;
+        setTimeout(() => icon.classList.remove('animate-spin-fast'), 450);
+      }
+
+      // =====================================================================
+      // INTERACTIVE CONTROLS (THEME, FULLSCREEN, WINDY OVERLAY, MANUAL REFRESH)
+      // =====================================================================
+
+      // Dark/Light Mode Toggle
+      const htmlEl = document.documentElement;
+      try {
+        const savedTheme = localStorage.getItem('riverhouse_theme');
+        if (savedTheme === 'light') {
+          htmlEl.classList.remove('dark');
+        }
+      } catch { /* ignore storage restrictions */ }
+
+      document.getElementById('btn-theme').addEventListener('click', () => {
+        const isDark = htmlEl.classList.toggle('dark');
+        try {
+          localStorage.setItem('riverhouse_theme', isDark ? 'dark' : 'light');
+        } catch { /* ignore */ }
+      });
+
+      // Manual Refresh
+      document.getElementById('btn-refresh').addEventListener('click', () => {
+        showToast('Refreshing live weather, tides & river sensors...');
+        refreshAllData();
+      });
+
+      // Fullscreen Toggle
+      const btnFs = document.getElementById('btn-fullscreen');
+      const iconEnter = document.getElementById('icon-fs-enter');
+      const iconExit = document.getElementById('icon-fs-exit');
+
+      btnFs.addEventListener('click', async () => {
+        try {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+          } else {
+            await document.exitFullscreen();
+          }
+        } catch {
+          showToast('Fullscreen is restricted in this preview window. Press F11 in your browser.');
+        }
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        const active = !!document.fullscreenElement;
+        iconEnter.classList.toggle('hidden', active);
+        iconExit.classList.toggle('hidden', !active);
+      });
+
+      // Windy Radar / Wind Overlay Switcher
+      const btnRadar = document.getElementById('btn-overlay-radar');
+      const btnWind = document.getElementById('btn-overlay-wind');
+      const windyFrame = document.getElementById('windy-iframe');
+
+      function setWindyOverlay(mode) {
+        const isRadar = mode === 'radar';
+        const overlayParam = isRadar ? 'overlay=radar&product=radar' : 'overlay=wind&product=ecmwf';
+        windyFrame.src = `https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=in&metricTemp=%C2%B0F&metricWind=mph&zoom=9&${overlayParam}&level=surface&lat=45.62&lon=-122.82`;
+
+        btnRadar.className = isRadar
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white shadow-sm transition cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
+
+        btnWind.className = !isRadar
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white shadow-sm transition cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
+      }
+
+      btnRadar.addEventListener('click', () => setWindyOverlay('radar'));
+      btnWind.addEventListener('click', () => setWindyOverlay('wind'));
+
+      // Channel Cam Controls (Upload, Drag & Drop, Reload, Auto Switch, Lightbox)
+      const camFileInput = document.getElementById('cam-file-input');
+      const camDropzone = document.getElementById('cam-dropzone');
+      const camImg = document.getElementById('cam-image');
+      const camLightbox = document.getElementById('cam-lightbox');
+      const camLightboxImg = document.getElementById('cam-lightbox-img');
+
+      camFileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleManualCamFile(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      document.getElementById('btn-cam-reload').addEventListener('click', () => {
+        showToast('Reloading Channel Cam...');
+        refreshChannelCam(false);
+      });
+
+      document.getElementById('btn-cam-auto').addEventListener('click', () => {
+        showToast('Switched back to auto channel_cam.jpg');
+        refreshChannelCam(true);
+      });
+
+      ['dragenter', 'dragover'].forEach((evtName) => {
+        camDropzone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          camDropzone.classList.add('ring-2', 'ring-teal-500', 'border-teal-500');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((evtName) => {
+        camDropzone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          camDropzone.classList.remove('ring-2', 'ring-teal-500', 'border-teal-500');
+        });
+      });
+
+      camDropzone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer?.files?.[0];
+        if (file) handleManualCamFile(file);
+      });
+
+      camImg.addEventListener('click', () => {
+        if (!camImg.src) return;
+        camLightboxImg.src = camImg.src;
+        camLightbox.classList.remove('hidden');
+      });
+
+      camLightbox.addEventListener('click', () => {
+        camLightbox.classList.add('hidden');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') camLightbox.classList.add('hidden');
+      });
+
+      // =====================================================================
+      // INITIALIZE ON LOAD
+      // =====================================================================
+      updateClockAndCountdown();
+      setInterval(updateClockAndCountdown, 1000);
+      refreshAllData();
+    })();
+  </script>
+</body>
+</html>
