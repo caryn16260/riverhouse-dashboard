@@ -2,6 +2,8 @@ import asyncio
 import os
 import sys
 import tempfile
+import json
+from datetime import datetime, timezone
 from aiohttp import ClientSession
 from blinkpy.blinkpy import Blink
 from blinkpy.auth import Auth, BlinkTwoFARequiredError
@@ -74,6 +76,8 @@ async def grab_snapshot():
             return
 
         os.replace(TEMP_IMG, OUTPUT_IMG)
+         with open("channel_cam_meta.json", "w") as f:
+         json.dump({"captured_at": datetime.now(timezone.utc).isoformat()}, f)
         print(f"Updated {OUTPUT_IMG} successfully.")
 
     finally:
