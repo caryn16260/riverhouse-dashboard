@@ -1,0 +1,46 @@
+name: Update Channel Cam Snapshot
+
+on:
+  schedule:
+    # Runs once per hour during Pacific daylight hours (~6 AM – 9 PM PT)
+    - cron: "0 13-23,0-4 * * *"
+  workflow_dispatch: # Adds a manual "Run workflow" button for testing
+
+permissions:
+  contents: write
+
+jobs:
+  update-snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies (CPU-only PyTorch + Blink + YOLOv8)
+        run: |
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu torch torchvision
+          pip install blinkpy aiohttp ultralytics
+
+      - name: Grab Blink snapshot & check for people
+        env:
+          BLINK_CREDS: ${{ secrets.BLINK_CREDS }}
+          BLINK_CAMERA_NAME: ${{ secrets.BLINK_CAMERA_NAME }}
+        run: python grab_blink_snapshot.py
+
+      - name: Commit updated channel_cam.jpg if changed
+        run: |
+          if [ -n "$(git status --porcelain channel_cam.jpg)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add channel_cam.jpg
+            git commit -m "Update Channel Cam snapshot"
+            git push
+          else
+            echo "No new snapshot to commit."
+          fi
