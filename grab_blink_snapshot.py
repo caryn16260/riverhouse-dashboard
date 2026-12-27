@@ -1,8 +1,8 @@
 import asyncio
+import json
 import os
 import sys
 import tempfile
-import json
 from datetime import datetime, timezone
 from aiohttp import ClientSession
 from blinkpy.blinkpy import Blink
@@ -41,7 +41,6 @@ async def grab_snapshot():
         print("Error: BLINK_CREDS and BLINK_CAMERA_NAME secrets must be set.")
         sys.exit(1)
 
-    # Write secret JSON to a temporary file outside the repo
     with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as tmp:
         tmp.write(creds_json)
         creds_path = tmp.name
@@ -70,14 +69,13 @@ async def grab_snapshot():
             await blink.refresh(force=True)
             await camera.image_to_file(TEMP_IMG)
 
-        # Run local person-detection check before replacing channel_cam.jpg
         if contains_person(TEMP_IMG):
             os.remove(TEMP_IMG)
             return
 
         os.replace(TEMP_IMG, OUTPUT_IMG)
-         with open("channel_cam_meta.json", "w") as f:
-         json.dump({"captured_at": datetime.now(timezone.utc).isoformat()}, f)
+        with open("channel_cam_meta.json", "w") as f:
+            json.dump({"captured_at": datetime.now(timezone.utc).isoformat()}, f)
         print(f"Updated {OUTPUT_IMG} successfully.")
 
     finally:
